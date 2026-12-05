@@ -150,3 +150,41 @@ describe('finance-feed shared contract v1 (golden vector)', () => {
     expect(bad.status).toBe(G.error_status.bad_signature);
   });
 });
+
+describe('finance-feed decisions and risk export (RD-1, RD-2)', () => {
+  const CO = '22222222-2222-4222-8222-222222222222';
+  it('parses the additive operations', () => {
+    expect(parseOp(`{"op":"change_orders","project_ids":["${CO}"]}`)).toEqual({ op: 'change_orders', project_ids: [CO] });
+    expect(parseOp('{"op":"risks"}')).toEqual({ op: 'risks' });
+    expect(parseOp(JSON.stringify({ op: 'record_decision', change_order_id: CO, gov_item_id: 'it_1', gov_decision_id: 'dec_9' })))
+      .toEqual({ op: 'record_decision', change_order_id: CO, gov_item_id: 'it_1', gov_decision_id: 'dec_9' });
+    expect(parseOp(JSON.stringify({ op: 'record_decision', change_order_id: 'x', gov_item_id: 'it_1', gov_decision_id: 'd' }))).toBe('bad_uuid');
+    expect(parseOp(JSON.stringify({ op: 'record_decision', change_order_id: CO, gov_item_id: 'it_1', gov_decision_id: 'a b' }))).toBe('bad_request');
+    expect(parseOp(JSON.stringify({ op: 'record_decision', change_order_id: CO, gov_item_id: 'it_1' }))).toBe('bad_request');
+  });
+  it('is not configured without its dependency', async () => {
+    expect((await call(deps(), '{"op":"risks"}')).body.error).toBe('not_configured');
+  });
+  it('records a decision and reports a refusal without throwing', async () => {
+    const seen: string[][] = [];
+    const d = deps({ recordDecision: async (id, dec, item) => { seen.push([id, dec, item]); return dec === 'dec_9' ? 'recorded' : 'already_decided'; } });
+    const ok = await call(d, JSON.stringify({ op: 'record_decision', change_order_id: CO, gov_item_id: 'it_1', gov_decision_id: 'dec_9' }));
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ ok: true, op: 'record_decision', change_order_id: CO, result: 'recorded' });
+    expect(seen).toEqual([[CO, 'dec_9', 'it_1']]);
+    const no = await call(d, JSON.stringify({ op: 'record_decision', change_order_id: CO, gov_item_id: 'it_1', gov_decision_id: 'dec_8' }), { nonce: 'another-nonce-0001' });
+    expect(no.body).toMatchObject({ ok: false, result: 'already_decided' });
+  });
+  it('exports risks and change orders with only the listed fields', async () => {
+    const d = deps({
+      linkedRisks: async () => [{ id: 'r1', project_id: 'p1', gov_item_id: 'it_1', title: 'خطر', financial_impact: '1000.00', user_id: 'u1' }],
+      changeOrders: async () => [{ id: CO, project_id: 'p1', gov_item_id: 'it_1', amount_impact: '50.00', status: 'proposed', user_id: 'u1' }],
+    });
+    const r = await call(d, '{"op":"risks"}');
+    expect(r.body.risks[0]).toMatchObject({ id: 'r1', gov_item_id: 'it_1', title: 'خطر', financial_impact: 1000, gov_org_id: null });
+    expect(r.body.risks[0]).not.toHaveProperty('user_id');
+    const c = await call(d, `{"op":"change_orders","project_ids":["${CO}"]}`, { nonce: 'another-nonce-0002' });
+    expect(c.body.change_orders[0]).toMatchObject({ id: CO, amount_impact: 50, status: 'proposed', gov_decision_id: null });
+    expect(c.body.change_orders[0]).not.toHaveProperty('user_id');
+  });
+});
