@@ -118,6 +118,23 @@ does not happen again.
      `supabase/config.toml` (it checks its own token), and migration
      `20261106100000_daily_digest.sql` with the `daily-digest` cron job. The
      recipients come from `auth.users`, never `profiles.email`.
+   - The governance link (منظومة الحوكمة), contract v1: migration
+     `20261205090000_governance_link.sql` and its owner block
+     `docs/sql/2026-12-05-governance-link.sql`; the `finance-feed` function,
+     `supabase/functions/_shared/financeFeed.ts` and its `verify_jwt = false`
+     entry in `supabase/config.toml` (it checks its own HMAC signature);
+     `src/lib/governance-link.ts`, `src/components/governance/**`; and their
+     tests `src/test/edge/finance-feed.test.ts`,
+     `supabase/functions/finance-feed/feed.test.ts`,
+     `src/lib/finance/__tests__/ext-parity.test.ts` with its fixture. Identity
+     belongs to the governance system: a company or project stores only
+     `gov_org_id` / `gov_item_id`, and once linked its name is read-only here,
+     no portfolio is created under the company, and its milestones and risks
+     are read-only. Never write into the governance system, never return an
+     amount from the feed's `companies` or `projects`, and never compute the
+     feed's figures other than from the rules in `src/lib/finance`
+     (`ext_project_finance_summary` must match them; the parity test holds
+     the two together). Never drop the portfolios, risks or milestones tables.
    - Colours, wording and icons follow `docs/design-system.md`. No raw
      palette classes such as `text-amber-700`: use the warning, success,
      destructive and info tokens. Counts go through `countAr`.

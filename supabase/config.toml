@@ -13,3 +13,5 @@ project_id = "krhvqowmhthokqvmnvxj"
     verify_jwt = false
   [functions.daily-digest]
     verify_jwt = false
+  [functions.finance-feed]
+    verify_jwt = false

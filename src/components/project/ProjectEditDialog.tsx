@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import type { Project } from '@/types/project';
+import { isGovernanceLinked } from '@/lib/governance-link';
 
 interface Props {
   open: boolean;
@@ -71,7 +72,8 @@ export function ProjectEditDialog({ open, onOpenChange, project, onSave }: Props
         <div className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label>اسم المشروع</Label>
-            <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} maxLength={200} />
+            <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} maxLength={200} readOnly={isGovernanceLinked(project)} />
+            {isGovernanceLinked(project) && <p className="text-xs text-muted-foreground">الاسم يُدار في منظومة الحوكمة (Governance).</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

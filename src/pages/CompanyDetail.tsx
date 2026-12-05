@@ -36,6 +36,7 @@ import { IntegrityCard } from './company/IntegrityCard';
 import { labelledSlices, pieLegendText } from '@/components/charts/labelled-sector';
 import { countAr } from '@/lib/plural';
 import { useShallow } from 'zustand/react/shallow';
+import { GovernanceLinkBadge } from '@/components/governance/GovernanceLinkBadge';
 
 /** See the note in Dashboard.tsx — module scope keeps the `useMemo`s memoized. */
 const INACTIVE_STATUSES = ['completed', 'archived', 'cancelled'];
@@ -169,6 +170,7 @@ export default function CompanyDetail() {
                 <Building2 className="w-5 h-5 text-primary" />
               </span>
               <span>{company.name}</span>
+              <GovernanceLinkBadge entity={company} />
             </span>
           }
           subtitle={

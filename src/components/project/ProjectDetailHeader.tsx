@@ -11,6 +11,7 @@ import {
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_COLORS, type Project, type ProjectStatus } from '@/types/project';
 import { toast } from 'sonner';
 import { currencySymbol } from '@/lib/currency';
+import { GovernanceLinkBadge } from '@/components/governance/GovernanceLinkBadge';
 
 interface Props {
   project: Project;
@@ -124,6 +125,7 @@ export function ProjectDetailHeader({
             <Briefcase className="w-5 h-5 md:w-6 md:h-6 text-accent" />
           </span>
           <span className="truncate">{project.name}</span>
+          <GovernanceLinkBadge entity={project} />
         </span>
       }
       meta={

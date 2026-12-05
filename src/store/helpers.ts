@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 // are where database rows become money, and an untyped boundary here turns a
 // renamed or missing column into a silent NaN instead of a build error.
 import type { Json, Tables } from '@/integrations/supabase/types';
+import { readGovId } from '@/lib/governance-link';
 import {
   Company, Portfolio, Project, BudgetItem, Expense, Revenue,
   CostBaseline, BaselineItem, Resource, Custody, Milestone, ChangeOrder,
@@ -31,7 +32,7 @@ export async function logDeletion(_tableName: string, _recordId: string, _record
 
 // ---- Mappers ----
 export function mapCompany(d: Tables<'companies'>): Company {
-  return { id: d.id, name: d.name, description: d.description || undefined, logo: d.logo || undefined, status: (d.status || 'active') as CompanyStatus, createdAt: d.created_at };
+  return { id: d.id, name: d.name, description: d.description || undefined, logo: d.logo || undefined, status: (d.status || 'active') as CompanyStatus, createdAt: d.created_at, govOrgId: readGovId(d, 'gov_org_id') };
 }
 
 export function mapPortfolio(d: Tables<'portfolios'>): Portfolio {
@@ -60,6 +61,7 @@ export function mapProject(d: Tables<'projects'>): Project {
     managementReserve: Number(d.management_reserve ?? 0),
     taxPercent: Number(d.tax_percent ?? 15),
     vatInclusive: d.vat_inclusive ?? false,
+    govItemId: readGovId(d, 'gov_item_id'),
   };
 }
 
