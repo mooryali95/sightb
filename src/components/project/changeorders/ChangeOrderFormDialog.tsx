@@ -34,9 +34,15 @@ interface Props {
   /** The row being edited; absent for a new order. */
   editing?: ChangeOrder;
   projectId: string;
+  /**
+   * The project is linked to governance: approving an order is a governance
+   * decision there (change_orders.gov_decision_id), so 'approved' is not
+   * offered here. An order already approved keeps its status.
+   */
+  approvalLocked?: boolean;
 }
 
-export function ChangeOrderFormDialog({ open, onOpenChange, onRequestOpen, editing, projectId }: Props) {
+export function ChangeOrderFormDialog({ open, onOpenChange, onRequestOpen, editing, projectId, approvalLocked = false }: Props) {
   const { addChangeOrder, updateChangeOrder } = useStore(useShallow((s) => ({ addChangeOrder: s.addChangeOrder, updateChangeOrder: s.updateChangeOrder })));
   const editingId = editing?.id ?? null;
   const [description, setDescription] = useState(editing?.description ?? '');
@@ -125,7 +131,7 @@ export function ChangeOrderFormDialog({ open, onOpenChange, onRequestOpen, editi
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(CHANGE_ORDER_STATUS_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                    <SelectItem key={k} value={k} disabled={approvalLocked && k === 'approved' && editing?.status !== 'approved'}>{v}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

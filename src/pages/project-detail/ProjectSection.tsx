@@ -137,7 +137,7 @@ export function ProjectSection({ value, data: d, navigateToTab }: ProjectSection
         </div>
       );
     case 'changeorders':
-      return <ChangeOrdersSection projectId={project.id} changeOrders={pChangeOrders} contractValue={project.contractValue} readOnly={isReadOnly} />;
+      return <ChangeOrdersSection projectId={project.id} changeOrders={pChangeOrders} contractValue={project.contractValue} readOnly={isReadOnly} approvalLocked={isGovernanceLinked(project)} />;
     case 'risks':
       return (
         <>

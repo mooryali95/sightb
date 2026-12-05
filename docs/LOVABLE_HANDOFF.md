@@ -149,6 +149,20 @@ does not happen again.
      removed), `src/components/governance/__tests__/GovernanceLinkBadge.test.tsx`
      and `e2e/governance-link.spec.ts`. The badge «مرتبط بـ«منظومة»» stays a
      keyboard-focusable tooltip trigger.
+     The server holds the same line for linked records: migration
+     `20261205110000_ssot_linked_records.sql` (owner block
+     `docs/sql/2026-12-05-ssot-linked-records.sql`) refuses, for any session
+     but the service role, a change to the name of a linked company or
+     project or the portfolio of a linked project, and any insert, edit or
+     delete of portfolios under a linked company or of milestones and risks
+     of a linked record. Approving a change order on a linked project needs
+     `change_orders.gov_decision_id` (a `wb_decisions.id`, written by the
+     governance side only), so the form does not offer «معتمد» there.
+     `ssot_link_report()` lists what predates the rule for the owner.
+     Guarded by `src/lib/__tests__/ssot-linked-records.test.tsx`. Roles stay
+     separate by design: governance `can_finance` controls only reading the
+     finance snapshots there, and Ruya `user_roles` controls only Ruya; never
+     sync one into the other.
    - Colours, wording and icons follow `docs/design-system.md`. No raw
      palette classes such as `text-amber-700`: use the warning, success,
      destructive and info tokens. Counts go through `countAr`.
