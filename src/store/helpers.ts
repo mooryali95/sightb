@@ -183,6 +183,7 @@ export function mapChangeOrder(d: Tables<'change_orders'>): ChangeOrder {
     createdAt: d.created_at,
     budgetItems: parsedBudgetItems,
     autoRebaseline: d.auto_rebaseline !== false,
+    govDecisionId: d.gov_decision_id || undefined,
   };
 }
 

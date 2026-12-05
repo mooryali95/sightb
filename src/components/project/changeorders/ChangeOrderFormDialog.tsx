@@ -21,7 +21,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ResponsiveFormDialog } from '@/components/ResponsiveFormDialog';
 import { FormFooter } from '@/components/FormFooter';
-import { Plus, X, Package } from 'lucide-react';
+import { Plus, X, Package, Info } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { todayLocal } from '@/lib/utils';
 import { useShallow } from 'zustand/react/shallow';
@@ -36,8 +37,10 @@ interface Props {
   projectId: string;
   /**
    * The project is linked to governance: approving an order is a governance
-   * decision there (change_orders.gov_decision_id), so 'approved' is not
-   * offered here. An order already approved keeps its status.
+   * decision there (change_orders.gov_decision_id, recorded by the governance
+   * feed). 'approved' is offered only once the order carries that decision;
+   * until then the form says so plainly. An order already approved keeps its
+   * status.
    */
   approvalLocked?: boolean;
 }
@@ -45,6 +48,8 @@ interface Props {
 export function ChangeOrderFormDialog({ open, onOpenChange, onRequestOpen, editing, projectId, approvalLocked = false }: Props) {
   const { addChangeOrder, updateChangeOrder } = useStore(useShallow((s) => ({ addChangeOrder: s.addChangeOrder, updateChangeOrder: s.updateChangeOrder })));
   const editingId = editing?.id ?? null;
+  // Approval on a linked project waits for the governance decision (RD-2).
+  const awaitingDecision = approvalLocked && !editing?.govDecisionId && editing?.status !== 'approved';
   const [description, setDescription] = useState(editing?.description ?? '');
   const [changeType, setChangeType] = useState<ChangeOrderType>(editing?.changeType ?? 'scope_addition');
   const [amountImpact, setAmountImpact] = useState(editing ? String(editing.amountImpact) : '');
@@ -95,7 +100,12 @@ export function ChangeOrderFormDialog({ open, onOpenChange, onRequestOpen, editi
       onOpenChange(false);
     } catch (err) {
       console.error('[change-order]', err);
-      toast.error('حدث خطأ أثناء حفظ أمر التغيير. يرجى المحاولة مرة أخرى.');
+      const msg = (err as { message?: string } | null)?.message ?? '';
+      if (msg.includes('ssot_linked_readonly')) {
+        toast.error('اعتماد أمر التغيير لمشروع مرتبط بـ«منظومة» يحتاج قرار الحوكمة أولاً. احفظه «مقترحاً» إلى أن يصل القرار.');
+      } else {
+        toast.error('حدث خطأ أثناء حفظ أمر التغيير. يرجى المحاولة مرة أخرى.');
+      }
     }
   };
 
@@ -131,12 +141,22 @@ export function ChangeOrderFormDialog({ open, onOpenChange, onRequestOpen, editi
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(CHANGE_ORDER_STATUS_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k} disabled={approvalLocked && k === 'approved' && editing?.status !== 'approved'}>{v}</SelectItem>
+                    <SelectItem key={k} value={k} disabled={approvalLocked && k === 'approved' && awaitingDecision}>{v}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
+          {approvalLocked && editing?.status !== 'approved' && (
+            <Alert role="status" data-testid="change-order-decision-note">
+              <Info className="h-4 w-4" />
+              <AlertDescription className="text-xs">
+                {editing?.govDecisionId
+                  ? <>صدر قرار الحوكمة لهذا الأمر (<span dir="ltr">{editing.govDecisionId}</span>)، ويمكن اعتماده الآن.</>
+                  : 'هذا المشروع مرتبط بـ«منظومة»، فاعتماد أمر التغيير قرار يُتخذ في الحوكمة. احفظه «مقترحاً»، ويُتاح «معتمد» هنا حين يصل القرار.'}
+              </AlertDescription>
+            </Alert>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>الأثر المالي (±)</Label>

@@ -6,6 +6,9 @@
 -- Cloud's SQL editor after 2026-12-05-gov-ids-readonly.sql; running it again
 -- changes nothing. The last line is one verification row: ssot_linked_ok
 -- must read true.
+-- Run 2026-12-05-ssot-decisions-and-risk-export.sql right after it, in the
+-- same sitting: it adds the governance writer of gov_decision_id (RD-2),
+-- without which approving a change order on a linked project waits.
 -- For the one-time reconciliation list, afterwards, run on its own:
 --   SELECT * FROM public.ssot_link_report();
 -- Body below is supabase/migrations/20261205110000_ssot_linked_records.sql
