@@ -137,6 +137,18 @@ does not happen again.
      feed's figures other than from the rules in `src/lib/finance`
      (`ext_project_finance_summary` must match them; the parity test holds
      the two together). Never drop the portfolios, risks or milestones tables.
+     The governance ids are read-only in Ruya (owner decision R6): the
+     governance system's `wb_finance_links` is their single writer. No page,
+     form, service or store slice may set, change or clear `gov_org_id` /
+     `gov_item_id`; migration `20261205100000_gov_ids_readonly.sql` (owner
+     block `docs/sql/2026-12-05-gov-ids-readonly.sql`) rejects it on the
+     server for any session but the service role, and `gov_link_report()`
+     lists linked and unlinked records for the owner. Protected with them:
+     `src/lib/__tests__/governance-readonly-guard.test.tsx` (no client write,
+     and the removed portfolio, milestone and risk create points stay
+     removed), `src/components/governance/__tests__/GovernanceLinkBadge.test.tsx`
+     and `e2e/governance-link.spec.ts`. The badge «مرتبط بـ«منظومة»» stays a
+     keyboard-focusable tooltip trigger.
    - Colours, wording and icons follow `docs/design-system.md`. No raw
      palette classes such as `text-amber-700`: use the warning, success,
      destructive and info tokens. Counts go through `countAr`.

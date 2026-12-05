@@ -8,6 +8,11 @@
  * portfolios under a linked company, and milestones and risks of a linked
  * project. Existing rows stay, read-only; no table is dropped. Unlinked
  * companies and projects behave as before until the owner links them.
+ *
+ * The ids themselves are read-only here (owner decision R6): governance's
+ * wb_finance_links is the single writer, and migration
+ * 20261205100000_gov_ids_readonly.sql refuses any change to them from a
+ * session that is not the service role. No client path writes them.
  */
 export interface GovLinked { govOrgId?: string; govItemId?: string }
 
@@ -30,3 +35,6 @@ export function readGovId(row: unknown, column: 'gov_org_id' | 'gov_item_id'): s
 
 export const GOVERNANCE_LOCK_NOTE =
   'هذا السجل مرتبط بمنظومة الحوكمة (Governance): الهوية والمراحل والمخاطر تُدار هناك، ورؤية تعرضها للقراءة فقط وتحتفظ بالأرقام المالية.';
+
+/** The badge's label and tooltip title on a linked company or project. */
+export const GOVERNANCE_BADGE_LABEL = 'مرتبط بـ«منظومة»';

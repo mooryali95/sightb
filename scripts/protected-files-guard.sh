@@ -46,7 +46,9 @@ for f in \
   supabase/migrations/20261205090000_governance_link.sql docs/sql/2026-12-05-governance-link.sql \
   supabase/functions/finance-feed/index.ts supabase/functions/finance-feed/feed.test.ts supabase/functions/_shared/financeFeed.ts \
   src/test/edge/finance-feed.test.ts src/lib/finance/__tests__/ext-parity.test.ts src/lib/finance/__tests__/fixtures/ext-parity.json src/test/fixtures/contract-v1.json \
-  src/lib/governance-link.ts src/lib/__tests__/governance-link.test.ts src/components/governance/GovernanceLinkBadge.tsx; do
+  src/lib/governance-link.ts src/lib/__tests__/governance-link.test.ts src/components/governance/GovernanceLinkBadge.tsx \
+  supabase/migrations/20261205100000_gov_ids_readonly.sql docs/sql/2026-12-05-gov-ids-readonly.sql \
+  src/lib/__tests__/governance-readonly-guard.test.tsx src/components/governance/__tests__/GovernanceLinkBadge.test.tsx e2e/governance-link.spec.ts; do
   need_file "$f"
 done
 need_text src/components/project/ExpensesSection.tsx "summarizeSpendByResource"
@@ -58,6 +60,9 @@ need_text src/lib/finance/summary.ts "export function getCollectedRevenue"
 need_text src/pages/CompanyDetail.tsx "CompanyLedgerSection"
 need_text src/pages/project-detail/ProjectSection.tsx "ChargedCostsCard"
 need_text src/App.tsx 'path="/organize"'
+need_text src/components/governance/GovernanceLinkBadge.tsx "TooltipTrigger"
+need_text src/lib/governance-link.ts "مرتبط بـ«منظومة»"
+need_text supabase/migrations/20261205100000_gov_ids_readonly.sql "gov_ids_readonly"
 need_text src/pages/FinancialOverview.tsx "needsAttention"
 need_text src/pages/dashboard/dashboardFigures.ts "export function needsAttention"
 need_text supabase/migrations/20261016120000_company_ledger.sql "SELECT public.require_second_factor();"
