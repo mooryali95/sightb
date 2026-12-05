@@ -18,8 +18,11 @@
 #   * every function folder must be deployed. The platform answers 404 to a
 #     CORS preflight for a function it does not have, 200 for one it has.
 #
-# Database functions (RPCs) are not probed: finding out whether one exists
-# means calling it, and some of them write.
+# Database functions (RPCs) are not probed in general: finding out whether
+# one exists means calling it, and some of them write. The exception is
+# SERVICE_ONLY_RPCS below: functions revoked from anon and authenticated, so
+# the publishable key can only ever be refused (42501, it exists) or told
+# there is no such function (PGRST202, missing). They never run.
 #
 # Exit 0 when everything is live, 1 when something is missing, 2 when the
 # check itself could not run. It never reports "live" for an answer it did
@@ -52,6 +55,10 @@ columns=$(cat supabase/migrations/*.sql | perl -0777 -ne '
 ' | sort -u)
 functions=$(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts \
   | awk -F/ '$3 != "_shared" {print $3}' | sort -u)
+
+# name|json args. Only functions no browser key may execute belong here.
+SERVICE_ONLY_RPCS='ext_project_finance_summary|{"p_ids":[],"p_now":"2026-01-01T00:00:00Z"}
+ext_link_catalog|{}'
 
 missing=0
 unknown=0
@@ -97,6 +104,27 @@ for f in $functions; do
     unknown=$((unknown + 1))
   fi
 done
+
+echo "Service-role database functions: $(printf '%s\n' "$SERVICE_ONLY_RPCS" | wc -l)"
+while IFS='|' read -r rpc args; do
+  [ -n "$rpc" ] || continue
+  body=$(curl -sS -m 20 -X POST "$URL/rest/v1/rpc/$rpc" -H 'Content-Type: application/json' \
+    -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -d "$args" -w $'\n%{http_code}' 2>/dev/null)
+  code=$(printf '%s' "$body" | tail -1)
+  if printf '%s' "$body" | grep -q '"PGRST202"'; then
+    echo "  MISSING rpc       $rpc"
+    missing=$((missing + 1))
+  elif printf '%s' "$body" | grep -q '"42501"'; then
+    :
+  elif [ "$code" = "000" ] || [ -z "$code" ]; then
+    echo "  NO ANSWER         $rpc"
+    unknown=$((unknown + 1))
+  else
+    # Anything but a refusal means a browser key reached it: that is a leak.
+    echo "  NOT REFUSED       $rpc (HTTP $code): it must be callable by the service role only"
+    missing=$((missing + 1))
+  fi
+done <<< "$SERVICE_ONLY_RPCS"
 
 if [ "$unknown" -gt 0 ]; then
   echo "live-drift: $unknown probe(s) got no answer; the check did not complete" >&2

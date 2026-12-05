@@ -11,6 +11,8 @@ import { AuditLogSection } from '@/components/project/AuditLogSection';
 import { MilestonesSection } from '@/components/project/MilestonesSection';
 import { ChangeOrdersSection } from '@/components/project/ChangeOrdersSection';
 import { RisksSection } from '@/components/project/RisksSection';
+import { GovernanceLockNote } from '@/components/governance/GovernanceLinkBadge';
+import { isGovernanceLinked } from '@/lib/governance-link';
 import { WhatIfSection } from '@/components/project/WhatIfSection';
 import { CommitmentsSection } from '@/components/project/CommitmentsSection';
 import { SmartBudgetAlerts } from '@/components/project/SmartBudgetAlerts';
@@ -72,7 +74,13 @@ export function ProjectSection({ value, data: d, navigateToTab }: ProjectSection
         </>
       );
     case 'milestones':
-      return <MilestonesSection projectId={project.id} milestones={pMilestones} project={project} readOnly={isReadOnly} revenues={pRevenues} />;
+      // A project linked to governance: milestones are owned there, read-only here.
+      return (
+        <>
+          <GovernanceLockNote entity={project} />
+          <MilestonesSection projectId={project.id} milestones={pMilestones} project={project} readOnly={isReadOnly || isGovernanceLinked(project)} revenues={pRevenues} />
+        </>
+      );
     case 'resources':
       return <ResourcesSection projectId={project.id} resources={pResources} budgetItems={pBudget} expenses={pExpenses} readOnly={isReadOnly} durationMonths={project.durationMonths} />;
     case 'budget':
@@ -131,7 +139,12 @@ export function ProjectSection({ value, data: d, navigateToTab }: ProjectSection
     case 'changeorders':
       return <ChangeOrdersSection projectId={project.id} changeOrders={pChangeOrders} contractValue={project.contractValue} readOnly={isReadOnly} />;
     case 'risks':
-      return <RisksSection projectId={project.id} risks={pRisks} readOnly={isReadOnly} />;
+      return (
+        <>
+          <GovernanceLockNote entity={project} />
+          <RisksSection projectId={project.id} risks={pRisks} readOnly={isReadOnly || isGovernanceLinked(project)} />
+        </>
+      );
     case 'performance':
       return (
         <PerformanceComparisonSection

@@ -7,6 +7,8 @@ export interface Company {
   logo?: string;
   status: CompanyStatus;
   createdAt: string;
+  /** wb_orgs.id in the governance system; identity is owned there (20261205090000). */
+  govOrgId?: string;
 }
 
 export interface Portfolio {
@@ -75,6 +77,8 @@ export interface Project {
   managementReserve: number;
   taxPercent: number;
   vatInclusive: boolean;
+  /** wb_items.id in the governance system; identity and planning are owned there (20261205090000). */
+  govItemId?: string;
 }
 
 export type ExpenseCategory =

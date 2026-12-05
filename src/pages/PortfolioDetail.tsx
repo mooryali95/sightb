@@ -28,6 +28,8 @@ import { buildPortfolioExport } from './portfolio/buildPortfolioExport';
 import { rankProjects, aggregateCashFlow } from './portfolio/portfolioFigures';
 import { countAr } from '@/lib/plural';
 import { useShallow } from 'zustand/react/shallow';
+import { isGovernanceLinked } from '@/lib/governance-link';
+import { GovernanceLockNote } from '@/components/governance/GovernanceLinkBadge';
 
 
 export default function PortfolioDetail() {
@@ -224,7 +226,8 @@ export default function PortfolioDetail() {
         {/* Risks */}
         <div className="stat-card mb-6">
           <h3 className="text-sm font-semibold mb-4">المخاطر</h3>
-          <RisksSection portfolioId={portfolio.id} risks={portfolioRisks} />
+          <GovernanceLockNote entity={company} />
+          <RisksSection portfolioId={portfolio.id} risks={portfolioRisks} readOnly={isGovernanceLinked(company)} />
         </div>
       </motion.div>
     </AppLayout>

@@ -515,6 +515,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          gov_org_id: string | null
           id: string
           logo: string | null
           name: string
@@ -524,6 +525,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          gov_org_id?: string | null
           id?: string
           logo?: string | null
           name: string
@@ -533,6 +535,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          gov_org_id?: string | null
           id?: string
           logo?: string | null
           name?: string
@@ -974,6 +977,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ext_feed_nonces: {
+        Row: {
+          nonce: string
+          seen_at: string
+        }
+        Insert: {
+          nonce: string
+          seen_at?: string
+        }
+        Update: {
+          nonce?: string
+          seen_at?: string
+        }
+        Relationships: []
       }
       fund_settlements: {
         Row: {
@@ -1748,6 +1766,7 @@ export type Database = {
           description: string | null
           duration_months: number
           end_date: string | null
+          gov_item_id: string | null
           id: string
           management_reserve: number
           name: string
@@ -1771,6 +1790,7 @@ export type Database = {
           description?: string | null
           duration_months?: number
           end_date?: string | null
+          gov_item_id?: string | null
           id?: string
           management_reserve?: number
           name: string
@@ -1794,6 +1814,7 @@ export type Database = {
           description?: string | null
           duration_months?: number
           end_date?: string | null
+          gov_item_id?: string | null
           id?: string
           management_reserve?: number
           name?: string
@@ -2497,7 +2518,43 @@ export type Database = {
         Returns: number
       }
       explain_attachment_access: { Args: { _path: string }; Returns: Json }
+      ext_link_catalog: { Args: never; Returns: Json }
+      ext_project_finance_summary: {
+        Args: { p_ids: string[]; p_now?: string }
+        Returns: {
+          approved_change_orders: number
+          bac: number
+          collected: number
+          committed: number
+          computed_at: string
+          contract_value: number
+          counted_expenses: number
+          cpi: number
+          currency: string
+          data_quality_flags: string[]
+          eac: number
+          effective_contract_value: number
+          ev: number
+          gov_item_id: string
+          invoiced: number
+          outstanding: number
+          project_id: string
+          pv: number
+        }[]
+      }
       fund_total_spent: { Args: { _fund_id: string }; Returns: number }
+      gov_link_report: {
+        Args: never
+        Returns: {
+          company_id: string
+          gov_id: string
+          id: string
+          issue: string
+          kind: string
+          linked: boolean
+          name: string
+        }[]
+      }
       has_access: {
         Args: {
           _scope_id: string

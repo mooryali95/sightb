@@ -3,6 +3,7 @@ import { Building2, FolderKanban, ChevronDown, Plus, Archive } from 'lucide-reac
 import { cn } from '@/lib/utils';
 import { ProjectButton } from './ProjectButton';
 import type { CompanyNode, PortfolioNode } from './sidebarTree';
+import { isGovernanceLinked } from '@/lib/governance-link';
 
 const ADD_CLASS = 'w-full flex items-center gap-2 px-3 py-1.5 rounded-md text-xs text-sidebar-foreground/30 hover:text-primary/70 hover:bg-sidebar-accent transition-colors';
 
@@ -105,9 +106,12 @@ export function CompanyBranch({ node, searching, canEdit, onToggleCompany, onTog
               <button onClick={() => navigate(`/project/new?company=${company.id}`)} className={ADD_CLASS}>
                 <Plus className="w-3 h-3" /><span>مشروع مستقل</span>
               </button>
-              <button onClick={() => navigate(`/portfolio/new?company=${company.id}`)} className={ADD_CLASS}>
-                <Plus className="w-3 h-3" /><span>محفظة جديدة</span>
-              </button>
+              {/* Portfolios of a company linked to governance are created there. */}
+              {!isGovernanceLinked(company) && (
+                <button onClick={() => navigate(`/portfolio/new?company=${company.id}`)} className={ADD_CLASS}>
+                  <Plus className="w-3 h-3" /><span>محفظة جديدة</span>
+                </button>
+              )}
             </>
           )}
 

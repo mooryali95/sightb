@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { isGovernanceLinked } from '@/lib/governance-link';
 
 interface Props {
   company: Company;
@@ -41,7 +42,8 @@ export function EditCompanyDialog({ company, open, onOpenChange }: Props) {
         <div className="space-y-3">
           <div className="space-y-1">
             <Label>اسم الشركة *</Label>
-            <Input value={editName} onChange={e => setEditName(e.target.value)} />
+            <Input value={editName} onChange={e => setEditName(e.target.value)} readOnly={isGovernanceLinked(company)} />
+            {isGovernanceLinked(company) && <p className="text-xs text-muted-foreground">الاسم يُدار في منظومة الحوكمة (Governance).</p>}
           </div>
           <div className="space-y-1">
             <Label>الوصف</Label>

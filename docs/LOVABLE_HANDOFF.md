@@ -118,6 +118,37 @@ does not happen again.
      `supabase/config.toml` (it checks its own token), and migration
      `20261106100000_daily_digest.sql` with the `daily-digest` cron job. The
      recipients come from `auth.users`, never `profiles.email`.
+   - The governance link (منظومة الحوكمة), contract v1: migration
+     `20261205090000_governance_link.sql` and its owner block
+     `docs/sql/2026-12-05-governance-link.sql`; the `finance-feed` function,
+     `supabase/functions/_shared/financeFeed.ts` and its `verify_jwt = false`
+     entry in `supabase/config.toml` (it checks its own HMAC signature);
+     `src/lib/governance-link.ts`, `src/components/governance/**`; and their
+     tests `src/test/edge/finance-feed.test.ts`,
+     `supabase/functions/finance-feed/feed.test.ts`,
+     `src/lib/finance/__tests__/ext-parity.test.ts` with its fixture, and the
+     shared contract golden vector `src/test/fixtures/contract-v1.json` (byte-for-byte
+     the governance repo's `tests/contract/contract-v1.json`; never edit one side alone). Identity
+     belongs to the governance system: a company or project stores only
+     `gov_org_id` / `gov_item_id`, and once linked its name is read-only here,
+     no portfolio is created under the company, and its milestones and risks
+     are read-only. Never write into the governance system, never return an
+     amount from the feed's `companies` or `projects`, and never compute the
+     feed's figures other than from the rules in `src/lib/finance`
+     (`ext_project_finance_summary` must match them; the parity test holds
+     the two together). Never drop the portfolios, risks or milestones tables.
+     The governance ids are read-only in Ruya (owner decision R6): the
+     governance system's `wb_finance_links` is their single writer. No page,
+     form, service or store slice may set, change or clear `gov_org_id` /
+     `gov_item_id`; migration `20261205100000_gov_ids_readonly.sql` (owner
+     block `docs/sql/2026-12-05-gov-ids-readonly.sql`) rejects it on the
+     server for any session but the service role, and `gov_link_report()`
+     lists linked and unlinked records for the owner. Protected with them:
+     `src/lib/__tests__/governance-readonly-guard.test.tsx` (no client write,
+     and the removed portfolio, milestone and risk create points stay
+     removed), `src/components/governance/__tests__/GovernanceLinkBadge.test.tsx`
+     and `e2e/governance-link.spec.ts`. The badge «مرتبط بـ«منظومة»» stays a
+     keyboard-focusable tooltip trigger.
    - Colours, wording and icons follow `docs/design-system.md`. No raw
      palette classes such as `text-amber-700`: use the warning, success,
      destructive and info tokens. Counts go through `countAr`.
