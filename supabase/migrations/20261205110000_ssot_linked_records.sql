@@ -40,34 +40,43 @@
 -- triggers below run as the caller, so the caller needs EXECUTE on them.
 CREATE OR REPLACE FUNCTION public.ssot_project_linked(p_project uuid)
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
+LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $fn$
-  SELECT EXISTS (SELECT 1 FROM public.projects p
+BEGIN
+  PERFORM public.require_second_factor();
+  RETURN EXISTS (SELECT 1 FROM public.projects p
                  WHERE p.id = p_project AND NULLIF(btrim(p.gov_item_id), '') IS NOT NULL);
+END;
 $fn$;
 REVOKE ALL ON FUNCTION public.ssot_project_linked(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.ssot_project_linked(uuid) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.ssot_company_linked(p_company uuid)
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
+LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $fn$
-  SELECT EXISTS (SELECT 1 FROM public.companies c
+BEGIN
+  PERFORM public.require_second_factor();
+  RETURN EXISTS (SELECT 1 FROM public.companies c
                  WHERE c.id = p_company AND NULLIF(btrim(c.gov_org_id), '') IS NOT NULL);
+END;
 $fn$;
 REVOKE ALL ON FUNCTION public.ssot_company_linked(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.ssot_company_linked(uuid) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.ssot_portfolio_linked(p_portfolio uuid)
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
+LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $fn$
-  SELECT EXISTS (SELECT 1 FROM public.portfolios pf
+BEGIN
+  PERFORM public.require_second_factor();
+  RETURN EXISTS (SELECT 1 FROM public.portfolios pf
                  JOIN public.companies c ON c.id = pf.company_id
                  WHERE pf.id = p_portfolio AND NULLIF(btrim(c.gov_org_id), '') IS NOT NULL);
+END;
 $fn$;
 REVOKE ALL ON FUNCTION public.ssot_portfolio_linked(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.ssot_portfolio_linked(uuid) TO authenticated, service_role;
