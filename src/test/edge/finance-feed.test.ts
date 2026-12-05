@@ -6,7 +6,10 @@
  * project carries none, and the catalogue never carries an amount.
  */
 import { describe, it, expect } from 'vitest';
-import { handleFeed, signFeed, parseOp, safeEqual, NONCE_RETENTION_SECONDS, MAX_SKEW_SECONDS, type FeedDeps } from '../../../supabase/functions/_shared/financeFeed.ts';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { handleFeed, signFeed, parseOp, safeEqual, feedError, FEED_CONTRACT, MAX_IDS, MIN_SECRET_BYTES, NONCE_RETENTION_SECONDS, MAX_SKEW_SECONDS, type FeedDeps, type FeedError } from '../../../supabase/functions/_shared/financeFeed.ts';
 
 const SECRET = 'test-secret-ruya-feed-v1';
 const TS = '1764936000';
@@ -100,5 +103,50 @@ describe('finance-feed checks', () => {
     const pr = (await call(deps(), '{"op":"projects","company_ids":["c0000000-0000-4000-8000-000000000001"]}')).body;
     expect(pr.projects).toEqual([]);
     expect(JSON.stringify((await call(deps(), '{"op":"projects"}', { nonce: 'another-nonce-0001' })).body)).not.toContain('contract_value');
+  });
+});
+
+/**
+ * The shared contract (R10): src/test/fixtures/contract-v1.json is byte-for-byte
+ * the governance repo's tests/contract/contract-v1.json. Both sides pin the same
+ * SHA-256, so a change on one side fails here until it is copied across and both
+ * pins move together.
+ */
+describe('finance-feed shared contract v1 (golden vector)', () => {
+  const RAW = readFileSync(resolve(process.cwd(), 'src/test/fixtures/contract-v1.json'));
+  const G = JSON.parse(RAW.toString('utf8'));
+  const GOLDEN_SHA256 = 'd1763ea778387153ca4284af3c4090bc68683c51713900b1fb8bfa956d7ed9d0';
+
+  it('is the same file the governance repo holds', () => {
+    expect(createHash('sha256').update(RAW).digest('hex')).toBe(GOLDEN_SHA256);
+  });
+  it('pins the contract version and limits', () => {
+    expect(FEED_CONTRACT).toBe('v1');
+    expect(G.contract).toBe(FEED_CONTRACT);
+    expect(G.signature.max_ids).toBe(MAX_IDS);
+    expect(G.signature.max_skew_seconds).toBe(MAX_SKEW_SECONDS);
+    expect(G.signature.min_secret_bytes).toBe(MIN_SECRET_BYTES);
+  });
+  it('signs every vector the same way', async () => {
+    for (const v of G.vectors) expect(await signFeed(G.secret, G.ts, G.nonce, v.body), v.name).toBe(v.sig);
+  });
+  it('answers each error code with the agreed status', async () => {
+    for (const [code, status] of Object.entries(G.error_status as Record<string, number>)) {
+      expect(feedError(code as FeedError).status, code).toBe(status);
+    }
+  });
+  it('accepts the golden T1 and stamps summaries with the contract version', async () => {
+    const t1 = G.vectors.find((v: { name: string }) => v.name === 'T1');
+    const d = deps({ secret: G.secret, nowSeconds: () => Number(G.ts) });
+    const ok = await handleFeed(new Request('http://x', { method: 'POST', body: t1.body,
+      headers: { 'x-ruya-ts': G.ts, 'x-ruya-nonce': G.nonce, 'x-ruya-sig': t1.sig } }), d);
+    const body = await ok.json();
+    expect(ok.status).toBe(200);
+    expect(body.contract).toBe(G.summaries_response.contract);
+    expect(Object.keys(body).sort()).toEqual(Object.keys(G.summaries_response).sort());
+    const t3 = G.vectors.find((v: { name: string }) => v.name === 'T3');
+    const bad = await handleFeed(new Request('http://x', { method: 'POST', body: t3.body,
+      headers: { 'x-ruya-ts': G.ts, 'x-ruya-nonce': 'golden-nonce-0002', 'x-ruya-sig': t1.sig } }), d);
+    expect(bad.status).toBe(G.error_status.bad_signature);
   });
 });

@@ -126,7 +126,9 @@ does not happen again.
      `src/lib/governance-link.ts`, `src/components/governance/**`; and their
      tests `src/test/edge/finance-feed.test.ts`,
      `supabase/functions/finance-feed/feed.test.ts`,
-     `src/lib/finance/__tests__/ext-parity.test.ts` with its fixture. Identity
+     `src/lib/finance/__tests__/ext-parity.test.ts` with its fixture, and the
+     shared contract golden vector `src/test/fixtures/contract-v1.json` (byte-for-byte
+     the governance repo's `tests/contract/contract-v1.json`; never edit one side alone). Identity
      belongs to the governance system: a company or project stores only
      `gov_org_id` / `gov_item_id`, and once linked its name is read-only here,
      no portfolio is created under the company, and its milestones and risks

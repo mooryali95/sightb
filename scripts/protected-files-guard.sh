@@ -45,7 +45,7 @@ for f in \
   supabase/functions/_shared/workingRole.ts src/test/edge/working-role.test.ts scripts/date-guard.sh src/lib/run-or-toast.ts \
   supabase/migrations/20261205090000_governance_link.sql docs/sql/2026-12-05-governance-link.sql \
   supabase/functions/finance-feed/index.ts supabase/functions/finance-feed/feed.test.ts supabase/functions/_shared/financeFeed.ts \
-  src/test/edge/finance-feed.test.ts src/lib/finance/__tests__/ext-parity.test.ts src/lib/finance/__tests__/fixtures/ext-parity.json \
+  src/test/edge/finance-feed.test.ts src/lib/finance/__tests__/ext-parity.test.ts src/lib/finance/__tests__/fixtures/ext-parity.json src/test/fixtures/contract-v1.json \
   src/lib/governance-link.ts src/lib/__tests__/governance-link.test.ts src/components/governance/GovernanceLinkBadge.tsx; do
   need_file "$f"
 done
