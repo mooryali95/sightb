@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
     }
 
     const { email, role, scope_type, scope_id, resend, invite_id } = await req.json();
-    console.log("[send-invite] Inviting:", email, "role:", role);
+    console.log("[send-invite] Inviting a user, role:", role);
 
     if (!email || typeof email !== "string" || !email.includes("@") || email.length > 255) {
       return new Response(JSON.stringify({ error: "البريد الإلكتروني غير صالح" }), {

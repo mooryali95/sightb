@@ -28,3 +28,13 @@
 - توحيد احتساب المصروف عبر `getCountedExpenses()`، وتوحيد التلميحات في صفحات الشركة والمحفظة والميزانية.
 
 إذا تعارض أي من هذه التعديلات مع طلب دمج لديكم، فالأولوية لعملكم.
+
+## 6 December 2026 — money approvals need an admin (Lovable, security findings)
+
+Applied as `drizzle/migrations/0003_money_approvals_need_an_admin.sql`; nothing in `supabase/migrations` or any protected file was edited.
+
+- New triggers `trg_a_guard_*` on `custodies`, `project_funds`, `fund_settlements`, `payment_requests`: an editor prepares, an admin (system, or admin of the project or its company, via `is_scope_admin`) approves, carries cash forward and changes a fund's amount. Calls with no signed-in user and nested trigger updates pass through.
+- `has_role` and `second_factor_required` answer only about the caller when a user is signed in. A definer function that asks about another user's role while a user is signed in now gets `false`; query `user_roles` directly there.
+- `repair_orphan_cash_transfer` is owner only; `split_settle_advance` refuses a fund or custody of another project.
+- Receipt reading no longer has a standing "uploader" branch: expense receipts need a linked expense in an accessible project.
+- Worth mirroring in `supabase/tests` when the pgTAP run is live: the rolled-back dry run used here acted as a project editor and expected 42501 on each forbidden write.
