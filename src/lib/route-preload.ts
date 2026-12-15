@@ -23,6 +23,7 @@ const loaders = {
   finance: () => import('../pages/FinancialOverview'),
   party: () => import('../pages/PartyDetail'),
   settings: () => import('../pages/Settings'),
+  oauthConsent: () => import('../pages/OAuthConsent'),
 };
 export type PageKey = keyof typeof loaders;
 export const pageLoaders = loaders;
