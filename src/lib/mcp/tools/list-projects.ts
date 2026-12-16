@@ -16,18 +16,19 @@ export default defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ search, status, company_id, limit }, ctx) => {
     const supabase = await supabaseForUser(ctx);
+    const size = limit ?? 50;
     let query = supabase
       .from("projects")
       .select("id, name, status, currency, contract_value, start_date, end_date, percent_complete, company_id, portfolio_id")
       .order("name")
       .order("id")
-      .limit(limit ?? 50);
+      .limit(size + 1);
     if (search) query = query.ilike("name", `%${search.replace(/[%_\\]/g, "\\$&")}%`);
     if (status) query = query.eq("status", status);
     if (company_id) query = query.eq("company_id", company_id);
     const { data, error } = await query;
     if (error) fail(`Could not read projects: ${error.message}`);
-    const projects = (data ?? []).map((p) => ({
+    const projects = (data ?? []).slice(0, size).map((p) => ({
       id: String(p.id),
       name: String(p.name ?? ""),
       status: String(p.status ?? ""),
@@ -41,7 +42,7 @@ export default defineTool({
     }));
     return {
       content: [{ type: "text", text: JSON.stringify(projects) }],
-      structuredContent: { projects, count: projects.length },
+      structuredContent: { projects, count: projects.length, more_available: (data ?? []).length > size },
     };
   },
 });

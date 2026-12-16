@@ -9,9 +9,9 @@ export default defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_args, ctx) => {
     const supabase = await supabaseForUser(ctx);
-    const { data, error } = await supabase.from("companies").select("id, name, status, description").order("name").order("id").limit(200);
+    const { data, error } = await supabase.from("companies").select("id, name, status, description").order("name").order("id").limit(201);
     if (error) fail(`Could not read companies: ${error.message}`);
-    const companies = (data ?? []).map((c) => ({
+    const companies = (data ?? []).slice(0, 200).map((c) => ({
       id: String(c.id),
       name: String(c.name ?? ""),
       status: String(c.status ?? ""),
@@ -19,7 +19,7 @@ export default defineTool({
     }));
     return {
       content: [{ type: "text", text: JSON.stringify(companies) }],
-      structuredContent: { companies, count: companies.length },
+      structuredContent: { companies, count: companies.length, more_available: (data ?? []).length > 200 },
     };
   },
 });

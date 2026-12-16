@@ -14,7 +14,7 @@
 
 ## Validation and release
 - Extract the MCP manifest after each MCP change.
-- Before release, verify OAuth signing keys and discovery; asymmetric signing must be active for standards-based OAuth verification. OAuth activation alone does not prove key rotation or client compatibility.
+- Confirmed active ES256 signing; the signing-key tool reported no rotation was needed. OAuth server debug confirmed the consent path, registration and canonical Site URL. Neither establishes a real client round trip.
 - Test consent approve, deny, already-authorized redirect, invalid/expired IDs, action failures and full login round trip. Unit mocks are not a hosted OAuth flow.
 - Republish after the final extraction. The old published revision remains unchanged until then.
 - No remote MCP hosted flow, real client connection, or authenticated financial access has been verified by this preparation alone.
