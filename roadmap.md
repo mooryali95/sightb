@@ -20,3 +20,8 @@
 - [x] 2026-11-02 — Finance screen: CSV export of the shown tab (same filter/order) and budget-vs-actual bars.
 - [ ] 2026-11-02 — Loading skeletons + persistent sidebar (plan item 6), and lighter mobile project header (item 7). Next Lovable task, visual only.
 - [ ] 2026-11-02 — For Claude/GitHub: Integrity card fix (item 2) and `user_roles` policy check (item 4).
+
+## MCP preparation (2026-12-15)
+- [x] Authenticated read-only catalog and consent page; managed OAuth activated; existing login, financial logic and RLS untouched.
+- [ ] Full delegated second-factor and real Claude/ChatGPT OAuth round-trip verification. Blocked on a supported design from Claude/GitHub; details in `.lovable/mcp-handoff.md`.
+- [ ] Republish the MCP revision after verified integration readiness; hosted revision has not been checked.

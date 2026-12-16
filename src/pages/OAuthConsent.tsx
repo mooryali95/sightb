@@ -4,6 +4,7 @@ import { Link2, ShieldCheck, Eye, Ban } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { useAuth } from '@/hooks/useAuth';
+import { useSecondFactorGate } from '@/hooks/useSecondFactorGate';
 import { CONSENT_PATH, forgetConsent, rememberConsent } from '@/lib/oauth-return-path';
 import { answerConsentRequest, getConsentRequest, type ConsentRequest } from '@/services/oauthConsentService';
 
@@ -179,13 +180,14 @@ export default function OAuthConsent() {
   const [params] = useSearchParams();
   const authorizationId = params.get('authorization_id') ?? '';
   const { user, loading } = useAuth();
+  const secondFactor = useSecondFactorGate(user?.id);
 
   // Before the guard sends a signed-out visitor away, note where to return.
   useEffect(() => {
-    if (!loading && !user && authorizationId) {
+    if (!loading && (!user || secondFactor === 'needs-code') && authorizationId) {
       rememberConsent(`${CONSENT_PATH}?authorization_id=${encodeURIComponent(authorizationId)}`);
     }
-  }, [loading, user, authorizationId]);
+  }, [loading, user, secondFactor, authorizationId]);
 
   if (!authorizationId) {
     return (
