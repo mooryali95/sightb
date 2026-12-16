@@ -75,9 +75,9 @@ var list_companies_default = defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_args, ctx) => {
     const supabase = await supabaseForUser(ctx);
-    const { data, error } = await supabase.from("companies").select("id, name, status, description").order("name").order("id").limit(200);
+    const { data, error } = await supabase.from("companies").select("id, name, status, description").order("name").order("id").limit(201);
     if (error) fail(`Could not read companies: ${error.message}`);
-    const companies = (data ?? []).map((c) => ({
+    const companies = (data ?? []).slice(0, 200).map((c) => ({
       id: String(c.id),
       name: String(c.name ?? ""),
       status: String(c.status ?? ""),
@@ -85,7 +85,7 @@ var list_companies_default = defineTool({
     }));
     return {
       content: [{ type: "text", text: JSON.stringify(companies) }],
-      structuredContent: { companies, count: companies.length }
+      structuredContent: { companies, count: companies.length, more_available: (data ?? []).length > 200 }
     };
   }
 });
@@ -106,13 +106,14 @@ var list_projects_default = defineTool2({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ search, status, company_id, limit }, ctx) => {
     const supabase = await supabaseForUser(ctx);
-    let query = supabase.from("projects").select("id, name, status, currency, contract_value, start_date, end_date, percent_complete, company_id, portfolio_id").order("name").order("id").limit(limit ?? 50);
+    const size = limit ?? 50;
+    let query = supabase.from("projects").select("id, name, status, currency, contract_value, start_date, end_date, percent_complete, company_id, portfolio_id").order("name").order("id").limit(size + 1);
     if (search) query = query.ilike("name", `%${search.replace(/[%_\\]/g, "\\$&")}%`);
     if (status) query = query.eq("status", status);
     if (company_id) query = query.eq("company_id", company_id);
     const { data, error } = await query;
     if (error) fail(`Could not read projects: ${error.message}`);
-    const projects = (data ?? []).map((p) => ({
+    const projects = (data ?? []).slice(0, size).map((p) => ({
       id: String(p.id),
       name: String(p.name ?? ""),
       status: String(p.status ?? ""),
@@ -126,7 +127,7 @@ var list_projects_default = defineTool2({
     }));
     return {
       content: [{ type: "text", text: JSON.stringify(projects) }],
-      structuredContent: { projects, count: projects.length }
+      structuredContent: { projects, count: projects.length, more_available: (data ?? []).length > size }
     };
   }
 });
