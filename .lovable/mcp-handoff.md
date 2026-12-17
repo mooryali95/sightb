@@ -1,20 +1,146 @@
-# MCP preparation — read-only assistants
+# Handoff to Claude — assistant connection (MCP) for Rouya
 
-## Scope
-- Added four authenticated, read-only tools in `src/lib/mcp`: companies, projects, the existing `project_financial_summary` RPC, and expense rows with date filtering.
-- The SDK owns the generated `supabase/functions/mcp/index.ts`; never edit it directly. Publishing, not development deployment, activates this revision.
-- The consent page is `/.lovable/oauth/consent`. Its auth calls live in the new `src/services/oauthConsentService.ts`; existing services and login files were not edited.
-- OAuth server activation succeeded in this turn. No table or data migration was needed. No existing RLS, roles, second-factor rules or financial formulas were changed.
+Written by Lovable on 17 December 2026 for the GitHub side. Owner: Omar.
+It states what exists, what was verified, and what is yours. Nothing here
+asks you to accept a design: sections 4 and 5 are proposals, and the
+protected files stay yours to change.
 
-## Confirmed blockers for Claude / GitHub
-1. The live `second_factor_settings.enforce` is **true**. `second_factor_ok()` binds approval to `auth.jwt()->>'session_id'` in `session_second_factor`. An OAuth assistant session is not established as the browser's verified session. The MCP factory checks this rule explicitly and refuses before querying private rows; do not report an empty result as "no projects". Do not grant service-role access, disable enforcement, copy browser JWTs, or widen RLS. A supported, verified delegated-session second-factor design is required before claiming external account access works for owner/admin/editor accounts.
-2. Login and its code step are protected. The preparation uses a short-lived, same-tab pending consent path plus a home-page return helper instead of modifying them. This contains no account data or tokens. Test both password and passkey round trips, switching accounts, expired requests and sign-out. Prefer integrating a validated `next` in the protected login flow through a GitHub PR, preserving it through every method and the code step. No return-path allow-list change was made.
-3. No Quality allow-list exception is needed for the current server: it creates a caller-scoped SDK client, not an import of the generated browser client. Consent imports that browser client only through `src/services`. Do not broaden the production data-access guard or the ESLint rule.
-4. Summary RPC already exists and is used, not reimplemented. Future custody/fund or company/portfolio totals must use the existing financial source of truth and be added through the team owning protected financial files. Never sum a limited expense page to produce a total. Companies and projects currently have bounded lists; expense results explicitly say whether more rows are available.
+## 1. Where it stands, in one paragraph
 
-## Validation and release
-- Extract the MCP manifest after each MCP change.
-- Confirmed active ES256 signing; the signing-key tool reported no rotation was needed. OAuth server debug confirmed the consent path, registration and canonical Site URL. Neither establishes a real client round trip.
-- Test consent approve, deny, already-authorized redirect, invalid/expired IDs, action failures and full login round trip. Unit mocks are not a hosted OAuth flow.
-- Republish after the final extraction. The old published revision remains unchanged until then.
-- No remote MCP hosted flow, real client connection, or authenticated financial access has been verified by this preparation alone.
+Rouya has a read-only MCP server with four tools and an Arabic consent page.
+The OAuth authorization server is active. **No assistant has connected yet
+and nothing is published.** Two things stop a real connection, both in files
+only you may edit: the second factor refuses assistant sessions for
+owner/admin/editor accounts, and the hosted function does not exist until the
+app is published (which will turn `live-drift.sh` red in between — see 3).
+
+## 2. What Lovable built (commits 527698e, 60198ca, 631651f on main)
+
+| Path | What it is |
+| --- | --- |
+| `src/lib/mcp/index.ts` | `defineMcp`: name `project-sight-hub`, OAuth issuer `https://<ref>.supabase.co/auth/v1`, audience `authenticated`, client-claim check left on |
+| `src/lib/mcp/supabase.ts` | `supabaseForUser(ctx)`: publishable key + the caller's own bearer token. Calls `second_factor_ok()` first and throws a `ToolError` when it is not `true`. No service role |
+| `src/lib/mcp/tools/list-companies.ts` | `list_companies` |
+| `src/lib/mcp/tools/list-projects.ts` | `list_projects` (bounded, default 50) |
+| `src/lib/mcp/tools/get-project-financial-summary.ts` | `get_project_financial_summary` — calls the existing `project_financial_summary` RPC, reimplements nothing |
+| `src/lib/mcp/tools/list-project-expenses.ts` | `list_project_expenses` — date filter, says when more rows exist, never totals a page |
+| `supabase/functions/mcp/index.ts` | **Generated by `mcpPlugin()`**; never hand-edit. Rebuilt on every build |
+| `.lovable/mcp/manifest.json` | Generated tool catalogue |
+| `vite.config.ts` | `mcpPlugin()` added to the plugins array |
+| `src/services/oauthConsentService.ts` | New service: `getAuthorizationDetails`, approve, deny. The only place the consent flow touches the browser client |
+| `src/pages/OAuthConsent.tsx` | Route `/.lovable/oauth/consent`, inside `ProtectedRoute` and `useSecondFactorGate` |
+| `src/lib/oauth-return-path.ts` | Validates a same-site path; remembers **only** the consent path in `sessionStorage` for 15 minutes |
+| `src/components/OAuthConsentResume.tsx` | Mounted in `App.tsx`; on `/` after sign-in, returns to the remembered consent path |
+| `src/lib/route-preload.ts`, `src/App.tsx` | One lazy loader and one route added |
+| Tests | `src/lib/__tests__/oauth-return-path.test.ts` (13), `src/lib/__tests__/mcp-session-gate.test.ts` (4) |
+| `package.json` | `@lovable.dev/mcp-js`, `zod` (public registry; `bun.lock` has no `pkg.dev` host) |
+
+Not touched: `Login.tsx`, `login/**`, `ProtectedRoute.tsx`, existing services,
+`src/lib/finance/**`, any migration, any test, `.github/**`, `scripts/**`,
+`eslint.config.js`. No table, policy, role or function in the database was
+changed for this work.
+
+## 3. Verified, and not verified
+
+Verified by running it:
+- Full suite: 176 files, 1385 tests pass. ESLint clean on the new files. `protected-files-guard.sh` passes.
+- Manifest extraction lists the four tools.
+- Discovery at `/auth/v1/.well-known/oauth-authorization-server` returns the direct issuer and a `registration_endpoint` (dynamic client registration is on).
+- Browser: consent URL without `authorization_id` shows a readable error; a signed-out visitor is sent to the welcome page with the consent path remembered.
+
+Not verified — do not assume:
+- A signed-in approve or deny. The sandbox browser cannot pass the code step.
+- Any real client (Claude, ChatGPT) connecting, or any tool returning real rows.
+- Whether an OAuth access token carries a `session_id` claim at all, and if so which session it names. This decides section 4; decode a real token before choosing.
+- Viewer accounts: `second_factor_required()` should exempt them, so tools should work for a viewer today. Expected, not tested.
+
+Known red until publish: `https://<ref>.supabase.co/functions/v1/mcp` answers
+**404** today (checked 17 December). `scripts/live-drift.sh` probes every
+folder under `supabase/functions`, so Security Re-scan will name `mcp` as
+missing until the owner publishes. Lovable cannot deploy this function from
+development; it ships only with a publish. Either publish soon after this
+lands, or have the drift check tolerate `mcp` until then — your call, in
+your file.
+
+## 4. Yours: the second factor for assistant sessions (blocker)
+
+`second_factor_settings.enforce` is `true` live. `second_factor_ok()`
+(migration `20260924150000`) passes only when `session_second_factor` holds a
+row for `auth.jwt()->>'session_id'`. An assistant's token is a different
+session from the browser's, so the restrictive `second_factor` policy hides
+every row. The MCP server reports this as a refusal instead of an empty list.
+
+What must stay true: no service role, no disabled enforcement, no copied
+browser JWT, no wider RLS.
+
+A proposal, to accept, change or reject:
+1. The consent page is already behind the code step, so "approve" happens in
+   a verified session. Record that fact at approval: a SECURITY DEFINER RPC
+   that starts with `public.require_second_factor()` and writes
+   `(user_id, client_id, approved_at, expires_at)` to a new table.
+2. Extend `second_factor_ok()` with one more branch: the JWT has a
+   `client_id` claim and a live row exists for that user and client.
+3. Give it an expiry and a revoke path (a row delete), and show connected
+   assistants on the Security page so the owner can cut one off.
+4. `oauthConsentService.answerConsentRequest` would call the RPC before
+   `approveAuthorization`. Lovable can wire that once the RPC exists, or you
+   can — it is a `src/services` file.
+
+It needs a `scripts/second-factor-coverage.sh` entry and a pgTAP case that a
+token with an unknown `client_id` is still refused.
+
+## 5. Yours: read-only is only enforced by the tool list (advice)
+
+The four tools only read. But the access token an assistant holds is an
+ordinary user JWT: once section 4 lets it through, the same token can call
+the Data API directly and write with that user's full rights. "Read-only"
+would then be a convention of the MCP server, not a rule of the database.
+
+Suggested rule, in the same migration as section 4: a restrictive policy (or
+a branch inside the new `second_factor_ok()` path) that refuses INSERT,
+UPDATE and DELETE, and refuses the money RPCs, whenever the JWT carries a
+`client_id` claim. Then widening to write tools later is a deliberate change.
+
+## 6. Yours: returning to the consent page after sign-in (improvement)
+
+Today: the consent page stores its own path in `sessionStorage`, the person
+signs in through the untouched login flow, lands on `/`, and
+`OAuthConsentResume` sends them back. It works without touching login, but
+it is indirect and fails in a new tab or private mode (the person reopens
+the assistant's link).
+
+Cleaner, in your files: `Login.tsx` and `/login/code` accept `?next=`, pass
+it through `consentReturnPath()` from `src/lib/oauth-return-path.ts` (it
+accepts only the consent path with an `authorization_id`), and keep it
+through password, passkey and the code step. When that lands, delete
+`OAuthConsentResume` and the `sessionStorage` helpers; Lovable will not
+object.
+
+## 7. Guards that already hold — no exception needed
+
+- Data-access guard: the MCP server builds its own caller-scoped client from
+  `@supabase/supabase-js`; it does not import `integrations/supabase/client`.
+  The consent page reaches it only through `src/services`. Do not loosen the
+  guard for this.
+- Lockfile registry guard: clean.
+- Initial-load guard: the consent page is a lazy chunk; `mcp-js` is not in
+  the browser bundle. Not measured against `GZIP_BUDGET_KB` — worth one run.
+- Suggest adding to `protected-files-guard.sh`: `src/lib/mcp/supabase.ts`
+  must keep the `second_factor_ok` call and must not contain `SERVICE_ROLE`.
+
+## 8. Order of work
+
+1. Decode a real OAuth token; settle section 4's design.
+2. Migration for sections 4 and 5, applied per CLAUDE.md rule 4, with tests.
+3. Optional: `next` in login (section 6).
+4. Owner publishes. Confirm `/functions/v1/mcp` no longer answers 404.
+5. Connect Claude with a viewer account, then an admin account: approve,
+   deny, already-approved, expired request, revoke. Only then tell the owner
+   it works.
+
+## 9. Later tools (not built)
+
+Funds and custody balances, company and portfolio summaries. They must read
+the existing sources of truth (`getCustodyBreakdown`, `getCountedExpenses`,
+the summary RPC) through an RPC your side owns, never a second formula in
+`src/lib/mcp`.
