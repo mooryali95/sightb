@@ -349,6 +349,7 @@ export type Database = {
           created_at: string
           description: string
           duration_impact: number
+          gov_decision_id: string | null
           id: string
           project_id: string
           requested_by: string | null
@@ -365,6 +366,7 @@ export type Database = {
           created_at?: string
           description: string
           duration_impact?: number
+          gov_decision_id?: string | null
           id?: string
           project_id: string
           requested_by?: string | null
@@ -381,6 +383,7 @@ export type Database = {
           created_at?: string
           description?: string
           duration_impact?: number
+          gov_decision_id?: string | null
           id?: string
           project_id?: string
           requested_by?: string | null
@@ -2518,7 +2521,48 @@ export type Database = {
         Returns: number
       }
       explain_attachment_access: { Args: { _path: string }; Returns: Json }
+      ext_change_orders_for_decision: {
+        Args: { p_ids: string[] }
+        Returns: {
+          amount_impact: number
+          change_type: string
+          created_at: string
+          description: string
+          duration_impact: number
+          gov_decision_id: string
+          gov_item_id: string
+          id: string
+          project_id: string
+          status: string
+        }[]
+      }
       ext_link_catalog: { Args: never; Returns: Json }
+      ext_linked_risks: {
+        Args: never
+        Returns: {
+          category: string
+          closed_date: string
+          created_at: string
+          description: string
+          financial_impact: number
+          gov_item_id: string
+          gov_org_id: string
+          id: string
+          identified_date: string
+          impact: string
+          mitigation_plan: string
+          owner: string
+          portfolio_id: string
+          probability: string
+          project_id: string
+          status: string
+          title: string
+        }[]
+      }
+      ext_record_change_order_decision: {
+        Args: { p_change_order: string; p_gov_decision_id: string; p_gov_item_id: string }
+        Returns: string
+      }
       ext_project_finance_summary: {
         Args: { p_ids: string[]; p_now?: string }
         Returns: {

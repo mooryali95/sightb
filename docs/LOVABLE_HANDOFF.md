@@ -149,6 +149,31 @@ does not happen again.
      removed), `src/components/governance/__tests__/GovernanceLinkBadge.test.tsx`
      and `e2e/governance-link.spec.ts`. The badge «مرتبط بـ«منظومة»» stays a
      keyboard-focusable tooltip trigger.
+     The server holds the same line for linked records: migration
+     `20261205110000_ssot_linked_records.sql` (owner block
+     `docs/sql/2026-12-05-ssot-linked-records.sql`) refuses, for any session
+     but the service role, a change to the name of a linked company or
+     project or the portfolio of a linked project, and any insert, edit or
+     delete of portfolios under a linked company or of milestones and risks
+     of a linked record. Approving a change order on a linked project needs
+     `change_orders.gov_decision_id` (a `wb_decisions.id`, written by the
+     governance side only), so the form offers «معتمد» there only once the
+     order carries that decision, and says so plainly until then.
+     `ssot_link_report()` lists what predates the rule for the owner.
+     Migration `20261205120000_ssot_decisions_and_risk_export.sql` (owner
+     block `docs/sql/2026-12-05-ssot-decisions-and-risk-export.sql`, applied
+     right after the one above) adds the only writer of `gov_decision_id`:
+     the `finance-feed` op `record_decision` (HMAC-signed by governance)
+     through `ext_record_change_order_decision`, which records the decision
+     and never approves or changes an amount; op `change_orders` lists the
+     orders to decide; and op `risks` (`ext_linked_risks`) is the read-only
+     export of Ruya risks of linked records that governance imports into
+     `wb_risks`, while risk writes on those records stay frozen. Never add a
+     client path that sets `gov_decision_id`.
+     Guarded by `src/lib/__tests__/ssot-linked-records.test.tsx`. Roles stay
+     separate by design: governance `can_finance` controls only reading the
+     finance snapshots there, and Ruya `user_roles` controls only Ruya; never
+     sync one into the other.
    - Colours, wording and icons follow `docs/design-system.md`. No raw
      palette classes such as `text-amber-700`: use the warning, success,
      destructive and info tokens. Counts go through `countAr`.

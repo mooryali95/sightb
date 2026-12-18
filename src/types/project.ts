@@ -233,6 +233,8 @@ export interface ChangeOrder {
   requestedBy?: string; approvedBy?: string; approvedDate?: string; createdAt: string;
   budgetItems?: ChangeOrderBudgetItem[];
   autoRebaseline?: boolean;
+  /** wb_decisions.id from the governance system; set only by the governance feed. */
+  govDecisionId?: string;
 }
 
 export interface CostBaseline {

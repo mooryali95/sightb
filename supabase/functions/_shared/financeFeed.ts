@@ -17,6 +17,17 @@
  * project that exists, whatever its gov_item_id; the HMAC limits who can ask.
  * gov_item_id is echoed so governance can refuse a row whose Ruya-side link
  * points at a different item. Unknown ids are listed in `missing`.
+ *
+ * Additive operations (same signature, same contract v1 envelope):
+ * - `change_orders` {project_ids}: change orders of linked projects with the
+ *   governance decision each carries (ext_change_orders_for_decision).
+ * - `record_decision` {change_order_id, gov_item_id, gov_decision_id}: the
+ *   single writer of change_orders.gov_decision_id (RD-2,
+ *   ext_record_change_order_decision). It records the decision only; the
+ *   approval stays a Ruya action. `result` is one of recorded, unchanged,
+ *   already_decided, not_linked, item_mismatch, not_found, bad_decision.
+ * - `risks`: the read-only export of Ruya risks of linked records for
+ *   governance's wb_risks (RD-1, ext_linked_risks).
  */
 
 export const FEED_CONTRACT = "v1";
@@ -80,9 +91,14 @@ export function safeEqual(a: string, b: string): boolean {
 export type FeedOp =
   | { op: "companies" }
   | { op: "projects"; company_ids?: string[] }
-  | { op: "summaries"; project_ids: string[] };
+  | { op: "summaries"; project_ids: string[] }
+  | { op: "change_orders"; project_ids: string[] }
+  | { op: "record_decision"; change_order_id: string; gov_item_id: string; gov_decision_id: string }
+  | { op: "risks" };
 
-/** Validates the body JSON into one of the three operations. */
+const GOV_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
+
+/** Validates the body JSON into one of the operations. */
 export function parseOp(rawBody: string): FeedOp | FeedError {
   let body: unknown;
   try { body = JSON.parse(rawBody); } catch { return "bad_request"; }
@@ -107,6 +123,19 @@ export function parseOp(rawBody: string): FeedOp | FeedError {
       if (typeof p === "string") return p;
       return { op: "summaries", project_ids: p as string[] };
     }
+    case "change_orders": {
+      const p = ids(b.project_ids, true);
+      if (typeof p === "string") return p;
+      return { op: "change_orders", project_ids: p as string[] };
+    }
+    case "record_decision": {
+      const { change_order_id: co, gov_item_id: item, gov_decision_id: dec } = b;
+      if (typeof co !== "string" || typeof item !== "string" || typeof dec !== "string") return "bad_request";
+      if (!UUID_RE.test(co)) return "bad_uuid";
+      if (!GOV_ID_RE.test(item) || !GOV_ID_RE.test(dec)) return "bad_request";
+      return { op: "record_decision", change_order_id: co.toLowerCase(), gov_item_id: item, gov_decision_id: dec };
+    }
+    case "risks": return { op: "risks" };
     default: return "bad_op";
   }
 }
@@ -122,6 +151,12 @@ export interface FeedDeps {
   catalog: () => Promise<{ companies: Record<string, unknown>[]; projects: Record<string, unknown>[] }>;
   /** ext_project_finance_summary(ids, now) */
   summaries: (ids: string[], asOf: string) => Promise<Record<string, unknown>[]>;
+  /** ext_change_orders_for_decision(ids); absent means the operation is not configured. */
+  changeOrders?: (ids: string[]) => Promise<Record<string, unknown>[]>;
+  /** ext_record_change_order_decision(id, decision, item); returns its result word. */
+  recordDecision?: (changeOrderId: string, govDecisionId: string, govItemId: string) => Promise<string>;
+  /** ext_linked_risks() */
+  linkedRisks?: () => Promise<Record<string, unknown>[]>;
 }
 
 const json = (status: number, body: unknown) =>
@@ -167,6 +202,24 @@ export async function handleFeed(req: Request, deps: FeedDeps): Promise<Response
         projects: projects.filter((p) => !only || only.has(String(p.company_id).toLowerCase())).map(pickProject),
       });
     }
+    if (op.op === "change_orders") {
+      if (!deps.changeOrders) return feedError("not_configured");
+      const rows = await deps.changeOrders(op.project_ids);
+      return json(200, { ok: true, op: "change_orders", as_of: asOf, change_orders: rows.map(pickChangeOrder) });
+    }
+    if (op.op === "record_decision") {
+      if (!deps.recordDecision) return feedError("not_configured");
+      const result = await deps.recordDecision(op.change_order_id, op.gov_decision_id, op.gov_item_id);
+      return json(200, {
+        ok: result === "recorded" || result === "unchanged", op: "record_decision", as_of: asOf,
+        change_order_id: op.change_order_id, result,
+      });
+    }
+    if (op.op === "risks") {
+      if (!deps.linkedRisks) return feedError("not_configured");
+      const rows = await deps.linkedRisks();
+      return json(200, { ok: true, op: "risks", as_of: asOf, risks: rows.map(pickRisk) });
+    }
     const rows = await deps.summaries(op.project_ids, asOf);
     // The link is governance's decision (wb_finance_links); unknown ids are "missing".
     const found = new Set(rows.map((r) => String(r.project_id).toLowerCase()));
@@ -189,6 +242,24 @@ const pickProject = (p: Record<string, unknown>) => ({
   id: p.id, company_id: p.company_id, name: p.name, currency: p.currency ?? "SAR",
   status: p.status ?? null, gov_item_id: p.gov_item_id ?? null,
 });
+
+const pickChangeOrder = (c: Record<string, unknown>) => ({
+  id: c.id, project_id: c.project_id, gov_item_id: c.gov_item_id ?? null, description: c.description,
+  change_type: c.change_type, amount_impact: num(c.amount_impact), duration_impact: num(c.duration_impact),
+  status: c.status, gov_decision_id: c.gov_decision_id ?? null, created_at: c.created_at,
+});
+
+const RISK_FIELDS = [
+  "id", "project_id", "gov_item_id", "portfolio_id", "gov_org_id", "title", "description", "probability",
+  "impact", "category", "status", "mitigation_plan", "owner", "identified_date", "closed_date", "created_at",
+] as const;
+
+function pickRisk(r: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  for (const k of RISK_FIELDS) out[k] = r[k] ?? null;
+  out.financial_impact = num(r.financial_impact);
+  return out;
+}
 
 /**
  * `outstanding` is the unbilled remainder of the contract

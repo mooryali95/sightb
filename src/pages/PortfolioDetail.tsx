@@ -154,7 +154,7 @@ export default function PortfolioDetail() {
           }
           actions={
             <>
-              {(isAdmin || canEdit('company', portfolio.companyId)) && (
+              {!isGovernanceLinked(company) && (isAdmin || canEdit('company', portfolio.companyId)) && (
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={() => edit.open(true)}>
                   <Pencil className="w-3.5 h-3.5" />تعديل
                 </Button>
@@ -171,7 +171,7 @@ export default function PortfolioDetail() {
               }}>
                 <FileSpreadsheet className="w-3.5 h-3.5" />PDF
               </Button>
-              {isAdmin && (
+              {isAdmin && !isGovernanceLinked(company) && (
                 <ConfirmDeleteDialog
                   title="حذف المحفظة"
                   description={`هل أنت متأكد من حذف "${portfolio.name}"؟ ستصبح المشاريع بدون محفظة.`}

@@ -20,9 +20,11 @@ interface ChangeOrdersSectionProps {
   changeOrders: ChangeOrder[];
   contractValue: number;
   readOnly?: boolean;
+  /** Linked to governance: approval is a governance decision, not offered here. */
+  approvalLocked?: boolean;
 }
 
-export function ChangeOrdersSection({ projectId, changeOrders, contractValue, readOnly = false }: ChangeOrdersSectionProps) {
+export function ChangeOrdersSection({ projectId, changeOrders, contractValue, readOnly = false, approvalLocked = false }: ChangeOrdersSectionProps) {
   const deleteChangeOrder = useStore((s) => s.deleteChangeOrder);
   // Remounted on open so an edit starts from the row and an add starts blank; see useDialogSession.
   const form = useDialogSession<{ order?: ChangeOrder }>();
@@ -48,6 +50,7 @@ export function ChangeOrdersSection({ projectId, changeOrders, contractValue, re
             onRequestOpen={() => form.open({})}
             editing={form.value?.order}
             projectId={projectId}
+            approvalLocked={approvalLocked}
           />
         )}
       </div>
