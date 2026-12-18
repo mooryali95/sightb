@@ -56,7 +56,7 @@ functions=$(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts \
 # Functions that ship only with the owner's next publish (Lovable cannot
 # deploy them from development). Listed as PENDING, not counted missing, and
 # reported loudly once live so the entry is removed. Keep this list short.
-pending_publish="mcp"
+pending_publish=""
 
 missing=0
 unknown=0
