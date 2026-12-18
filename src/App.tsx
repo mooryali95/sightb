@@ -10,6 +10,7 @@ import { HoverPreload } from "@/components/HoverPreload";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { OAuthConsentResume } from "@/components/OAuthConsentResume";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "next-themes";
 import { DirectionProvider } from "@radix-ui/react-direction";
@@ -17,6 +18,7 @@ import { useScrollRegions } from "@/lib/a11y/scroll-regions";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { SessionTimeoutWarning } from "@/components/SessionTimeoutWarning";
 import { useCoreData } from "@/hooks/useAppData";
+import { applyTextSize, readPreferences } from "@/lib/preferences";
 
 // Eagerly load landing/login (initial pages users see)
 import Landing from "./pages/Landing";
@@ -42,6 +44,11 @@ const ControlCenter = lazy(pageLoaders.controlCenter);
 const FinancialOverview = lazy(pageLoaders.finance);
 const PartyDetail = lazy(pageLoaders.party);
 const Organize = lazy(pageLoaders.organize);
+const Settings = lazy(pageLoaders.settings);
+const OAuthConsent = lazy(pageLoaders.oauthConsent);
+
+// The text size chosen in Settings applies before the first page paints.
+applyTextSize(readPreferences().textSize);
 
 
 function AppBootstrap({ children }: { children: ReactNode }) {
@@ -88,6 +95,7 @@ const App = () => (
             <BrowserRouter>
               <Seo />
               <HoverPreload />
+              <OAuthConsentResume />
               <A11yRuntime />
               <AppBootstrap>
                 <ErrorBoundary fallbackMessage="حدث خطأ في التطبيق. يرجى إعادة تحميل الصفحة.">
@@ -113,8 +121,10 @@ const App = () => (
                       <Route path="/errors" element={<ProtectedRoute><ErrorLog /></ProtectedRoute>} />
                       <Route path="/finance" element={<ProtectedRoute><FinancialOverview /></ProtectedRoute>} />
                       <Route path="/control-center" element={<ProtectedRoute><ControlCenter /></ProtectedRoute>} />
+                      <Route path="/settings" element={<ProtectedRoute><ErrorBoundary><Settings /></ErrorBoundary></ProtectedRoute>} />
                       <Route path="/organize" element={<ProtectedRoute><ErrorBoundary><Organize /></ErrorBoundary></ProtectedRoute>} />
                       <Route path="/m/expense/new" element={<ProtectedRoute><ErrorBoundary><MobileExpenseCapture /></ErrorBoundary></ProtectedRoute>} />
+                      <Route path="/.lovable/oauth/consent" element={<ErrorBoundary fallbackMessage="تعذّر فتح طلب الربط. أعد المحاولة من المساعد."><OAuthConsent /></ErrorBoundary>} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </Suspense>

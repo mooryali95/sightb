@@ -118,6 +118,17 @@ need_text supabase/functions/daily-digest/index.ts "digest_token_ok"
 need_text supabase/config.toml "[functions.daily-digest]"
 need_text .github/workflows/quality.yml "colour-guard.sh"
 need_text src/lib/plural.ts "countAr"
+# Assistant connections (20261218090000): the assistant server keeps asking
+# the database's rule, never holds the service role, and asks in GET (a
+# read-only transaction, the only kind an assistant token passes).
+need_text src/lib/mcp/supabase.ts 'rpc("second_factor_ok", undefined, { get: true })'
+if grep -q "SERVICE_ROLE" src/lib/mcp/supabase.ts 2>/dev/null; then
+  echo "::error file=src/lib/mcp/supabase.ts::the assistant server must not use the service role (see docs/LOVABLE_HANDOFF.md)"; fail=1
+fi
+need_text src/services/oauthConsentService.ts "approve_assistant_connection"
+need_text supabase/functions/_shared/sessionGate.ts "hasClientId(token)"
+need_text supabase/migrations/20261218090000_assistant_connections.sql "current_setting('transaction_read_only', true) = 'on'"
+need_file supabase/tests/assistant-access.sql
 
 [ "$fail" = 0 ] && echo "Protected files and behaviours present."
 exit "$fail"
