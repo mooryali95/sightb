@@ -63,9 +63,31 @@ export async function requireSecondFactor(
   userId: string,
   cors: Record<string, string>,
 ): Promise<Response | null> {
+  // An assistant's token (OAuth, it carries client_id) only reads, and only
+  // through the database's own rule. These functions act through the service
+  // role, past that rule, so they refuse it outright (20261218090000).
+  if (hasClientId(token)) {
+    return new Response(
+      JSON.stringify({ error: "لا يُسمح للمساعدات المتصلة بهذا الإجراء." }),
+      { status: 403, headers: { ...cors, "Content-Type": "application/json" } },
+    );
+  }
   if (await sessionPassedSecondFactor(supabase, userId, sessionIdOf(token))) return null;
   return new Response(
     JSON.stringify({ error: "أكمل التحقق بخطوتين لهذه الجلسة أولاً.", needsSecondFactor: true }),
     { status: 403, headers: { ...cors, "Content-Type": "application/json" } },
   );
+}
+
+/** Whether the token carries a client_id claim: an OAuth token issued to an assistant. Unreadable counts as yes. */
+export function hasClientId(accessToken: string): boolean {
+  const payload = accessToken.split(".")[1];
+  if (!payload) return true;
+  try {
+    const padded = payload.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (payload.length % 4)) % 4);
+    const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))));
+    return typeof claims?.client_id === "string" && claims.client_id !== "";
+  } catch {
+    return true;
+  }
 }

@@ -37,6 +37,11 @@ psql "$SUPABASE_DB_URL" \
   -v ON_ERROR_STOP=1 \
   -f supabase/tests/roles.sql
 
+echo "▶ Running assistant-access test (an assistant token reads only, and only once approved)…"
+psql "$SUPABASE_DB_URL" \
+  -v ON_ERROR_STOP=1 \
+  -f supabase/tests/assistant-access.sql
+
 echo "▶ Running fund-advance test (an advance settled from its fund is counted once)…"
 psql "$SUPABASE_DB_URL" \
   -v ON_ERROR_STOP=1 \

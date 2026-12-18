@@ -45,6 +45,31 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_connections: {
+        Row: {
+          approved_at: string
+          client_id: string
+          client_name: string
+          expires_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string
+          client_id: string
+          client_name?: string
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string
+          client_id?: string
+          client_name?: string
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -2584,6 +2609,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_assistant_connection: {
+        Args: { _client_id: string; _client_name?: string }
+        Returns: string
+      }
+      assistant_client_id: { Args: Record<PropertyKey, never>; Returns: string }
       can_access_expense_receipt: { Args: { _path: string }; Returns: boolean }
       can_access_resource_receipt: { Args: { _path: string }; Returns: boolean }
       can_edit: {
@@ -2775,6 +2805,10 @@ export type Database = {
       require_second_factor: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      revoke_assistant_connection: {
+        Args: { _client_id: string }
+        Returns: boolean
       }
       second_factor_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
       second_factor_required: { Args: { p_user_id: string }; Returns: boolean }

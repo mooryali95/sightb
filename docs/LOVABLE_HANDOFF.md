@@ -56,6 +56,14 @@ does not happen again.
      role. Any new SECURITY DEFINER function a user may call starts with
      `public.require_second_factor()`. `scripts/second-factor-coverage.sh`
      fails the build when either is missing.
+   - Assistant connections (MCP): `src/lib/mcp/supabase.ts` keeps calling
+     `second_factor_ok` with `{ get: true }` and never uses the service role;
+     every tool reads with GET (`.select`, or `.rpc(..., { get: true })` on a
+     STABLE function) — the database refuses an assistant anything else.
+     Approval goes through `approve_assistant_connection` in
+     `src/services/oauthConsentService.ts`. Migration
+     `20261218090000_assistant_connections.sql` and its test
+     `supabase/tests/assistant-access.sql`.
    - The company's resource registry: `src/lib/registry/**`,
      `src/services/registryService.ts`, `src/pages/company/registry/**`,
      `src/pages/PartyDetail.tsx` and migration `20261027090000_resource_registry.sql`.

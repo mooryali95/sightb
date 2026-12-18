@@ -24,7 +24,8 @@ describe('assistant caller gate', () => {
   it('rejects a session missing its required second verification', async () => {
     rpc.mockResolvedValue({ data: false, error: null });
     await expect(supabaseForUser(ctx(true, 'test-token'))).rejects.toThrow('No data was read');
-    expect(rpc).toHaveBeenCalledWith('second_factor_ok');
+    // GET: a read-only transaction, the only kind the database lets an assistant through.
+    expect(rpc).toHaveBeenCalledWith('second_factor_ok', undefined, { get: true });
   });
   it('fails closed when the session check fails', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'unavailable' } });

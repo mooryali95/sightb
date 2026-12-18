@@ -21,7 +21,7 @@ export default defineTool({
     const supabase = await supabaseForUser(ctx);
     // The same server function the app's own screens verify against, so an
     // assistant can never quote a figure the app would not show.
-    const { data, error } = await supabase.rpc("project_financial_summary", { _project_id: project_id });
+    const { data, error } = await supabase.rpc("project_financial_summary", { _project_id: project_id }, { get: true });
     if (error) {
       const known = Object.keys(REASONS).find((k) => error.message.includes(k));
       fail(known ? REASONS[known] : `Could not read the summary: ${error.message}`);

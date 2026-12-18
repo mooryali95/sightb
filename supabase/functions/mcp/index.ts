@@ -53,11 +53,11 @@ async function supabaseForUser(ctx) {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
-  const { data, error } = await client.rpc("second_factor_ok");
+  const { data, error } = await client.rpc("second_factor_ok", void 0, { get: true });
   if (error) throw new ToolError(`Could not confirm this session with Rouya: ${error.message}`);
   if (data !== true) {
     throw new ToolError(
-      "Rouya refused this connection: the account requires a second verification step (code or passkey), and this assistant session has not passed it. No data was read."
+      "Rouya refused this connection: it has not been approved from a verified session of this account, or the approval expired or was revoked. Connect this assistant to Rouya again. No data was read."
     );
   }
   return client;
@@ -150,7 +150,7 @@ var get_project_financial_summary_default = defineTool3({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ project_id }, ctx) => {
     const supabase = await supabaseForUser(ctx);
-    const { data, error } = await supabase.rpc("project_financial_summary", { _project_id: project_id });
+    const { data, error } = await supabase.rpc("project_financial_summary", { _project_id: project_id }, { get: true });
     if (error) {
       const known = Object.keys(REASONS).find((k) => error.message.includes(k));
       fail(known ? REASONS[known] : `Could not read the summary: ${error.message}`);
