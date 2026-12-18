@@ -53,6 +53,11 @@ columns=$(cat supabase/migrations/*.sql | perl -0777 -ne '
 functions=$(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts \
   | awk -F/ '$3 != "_shared" {print $3}' | sort -u)
 
+# Functions that ship only with the owner's next publish (Lovable cannot
+# deploy them from development). Listed as PENDING, not counted missing, and
+# reported loudly once live so the entry is removed. Keep this list short.
+pending_publish="mcp"
+
 missing=0
 unknown=0
 
@@ -89,9 +94,13 @@ echo "Edge functions in the repository: $(echo "$functions" | wc -l)"
 for f in $functions; do
   code=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' -X OPTIONS "$URL/functions/v1/$f" \
     -H 'Origin: https://sight.basserh.com' -H 'Access-Control-Request-Method: POST' 2>/dev/null)
-  if [ "$code" = "404" ]; then
+  if [ "$code" = "404" ] && printf ' %s ' $pending_publish | grep -q " $f "; then
+    echo "  PENDING PUBLISH   $f (allowed by pending_publish; publish the app)"
+  elif [ "$code" = "404" ]; then
     echo "  MISSING function  $f"
     missing=$((missing + 1))
+  elif printf ' %s ' $pending_publish | grep -q " $f "; then
+    echo "::warning::$f is live now: remove it from pending_publish in scripts/live-drift.sh"
   elif [ "$code" = "000" ] || [ -z "$code" ]; then
     echo "  NO ANSWER         $f"
     unknown=$((unknown + 1))
