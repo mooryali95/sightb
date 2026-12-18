@@ -42,7 +42,7 @@ describe('a new project starts from the organisation settings', () => {
   it('uses the organisation VAT, currency, duration and retention', async () => {
     renderPage();
     await waitFor(() => expect(vatInput().value).toBe('5'));
-    fireEvent.change(screen.getByPlaceholderText(/مشروع الرواد/), { target: { value: 'مشروع' } });
+    fireEvent.change(screen.getByPlaceholderText(/مشروع الأفق/), { target: { value: 'مشروع' } });
     fireEvent.change(screen.getByPlaceholderText('230,000'), { target: { value: '1000' } });
     fireEvent.click(screen.getByRole('button', { name: 'إنشاء المشروع' }));
     await waitFor(() => expect(addProject).toHaveBeenCalledWith(expect.objectContaining({
